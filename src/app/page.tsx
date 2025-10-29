@@ -1,65 +1,108 @@
+"use client";
+import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+type Pokemon = {
+  id: number;
+  name: string;
+  image: string;
+};
+
+const generateRandomPokemons = async (max: number, count: number, ids: Set<number> = new Set(), pokemons: Pokemon[] = []): Promise<Pokemon[]> => {
+
+  if (ids.size >= count || ids.size > max) return pokemons;
+
+  const generateId = Math.floor(Math.random() * max) + 1;
+
+  if (!ids.has(generateId)) {
+    try {
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${generateId}`);
+      if (res.ok) {
+        const data = await res.json();
+        pokemons.push({
+          id: generateId,
+          name: data.name,
+          image:
+            data.sprites.other?.["official-artwork"]?.front_default ||
+            data.sprites.front_default,
+        });
+        ids.add(generateId);
+      } else {
+        console.log('Error:', res.status, 'for ID:', generateId);
+      }
+    } catch (err) {
+      console.error('Network error for ID:', generateId, err);
+    }
+  }
+
+  return generateRandomPokemons(max, count, ids, pokemons);
+};
+
+const Home = () => {
+  const [pokemon, setPokemon] = useState<Pokemon[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchRandomPokemons = async () => {
+    try {
+      setLoading(true);
+      setPokemon([]);
+      const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=1");
+      if (!res.ok) throw new Error("Failed to fetch total Pokémon count");
+      const data = await res.json();
+      const maxPokemon = data.count;
+      const pokemons = await generateRandomPokemons(maxPokemon, 4);
+      setPokemon(pokemons);
+    } catch (error) {
+      console.error("Error fetching Pokémon:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRandomPokemons();
+  }, []);
+
+  if (loading) return <div className="flex justify-center items-center min-h-screen text-blue-800">Loading Pokemon...</div>;
+
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="p-8">
+      <button
+        onClick={fetchRandomPokemons}
+        className={'mb-4 px-4 py-2 rounded transition bg-blue-500 text-white hover:bg-blue-600'}
+      >
+        Get New Pokemon
+      </button>
+      {pokemon.length === 0 ? (
+        <div className="text-center text-gray-600 mt-8">
+          <p className="mb-2">No Pokémon found.</p>
+          <p className="text-sm">Try clicking “Get New Pokémon” again!</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          {pokemon.map((p) => (
+            <Link href={`/pokemon/${p.id}`} key={p.id}>
+              <div className="border p-4 rounded hover:shadow-lg cursor-pointer transition">
+                <div className="w-[120px] h-[120px] mx-auto relative flex items-center justify-center">
+                  <Image
+                    src={p.image}
+                    alt={p.name}
+                    width={120}
+                    height={120}
+                    className="object-contain"
+                  />
+                </div>
+                <h2 className="text-center capitalize text-lg font-semibold mb-1">{p.name}</h2>
+              </div>
+            </Link>
+          ))}
+        </div>)}
+
     </div>
   );
-}
+};
+
+export default Home;
+
