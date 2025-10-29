@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pokémon App
+
+A Next.js application that displays random Pokémon using the PokéAPI.
+
+## Features
+
+- **Random Pokémon Grid**: Displays 4 random Pokémon on page load
+- **Pokémon Details**: Click any Pokémon to view abilities and moves
+- **Responsive Design**: Works on mobile and desktop
+- **Error Handling**: Handles 404s and API failures gracefully
+
+## Tech Stack
+
+- **Next.js 15** (App Router)
+- **TypeScript**
+- **Tailwind CSS**
+- **PokéAPI**
 
 ## Getting Started
 
-First, run the development server:
-
+1. **Install dependencies:**
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+   npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. **Run the development server:**
+```bash
+   npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. **Open your browser:**
+   Navigate to [http://localhost:3000](http://localhost:3000)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
+```
+├── app/
+│   ├── layout.tsx           # Root layout with navigation
+│   ├── page.tsx             # Home page with Pokémon grid
+│   └── pokemon/
+│       └── [id]/
+│           └── page.tsx     # Pokémon detail page
+├── components/
+│   └── Nav.tsx              # Navigation component
+└── README.md
+```
 
-## Learn More
+## How It Works
 
-To learn more about Next.js, take a look at the following resources:
+1. On load, the app fetches the total Pokémon count from the API
+2. Generates 4 random IDs and validates them against the API
+3. Displays Pokémon with their official artwork
+4. Click any Pokémon to see detailed abilities and moves
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API Reference
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **PokéAPI**: https://pokeapi.co/
+- **Endpoints used:**
+  - `/api/v2/pokemon?limit=1` - Get total count
+  - `/api/v2/pokemon/{id}` - Get Pokémon details
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Handles gaps in Pokémon IDs (404s) by retrying with new random IDs
+- Uses recursion for fetching valid random Pokémon
+- Implements proper TypeScript types for API responses
