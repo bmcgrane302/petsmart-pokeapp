@@ -1,4 +1,4 @@
-# Pokémon App
+# --- Pokémon App ---
 
 A Next.js application that displays random Pokémon using the PokéAPI.
 
